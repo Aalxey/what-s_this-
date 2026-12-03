@@ -56,7 +56,6 @@ button {
     min-height: 75vh;
     padding: 80px 12%;
     background: #f8e9e7;
-
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -125,6 +124,10 @@ button {
     background: #f2e6e4;
 }
 
+.secondary-button:hover {
+    background: #ead6d8;
+}
+
 .full-button {
     width: 100%;
     margin-top: 22px;
@@ -138,9 +141,7 @@ button {
     inset: 0;
     z-index: 10;
     padding: 15px;
-
     background: rgba(35, 25, 25, 0.7);
-
     display: flex;
     justify-content: center;
     align-items: center;
@@ -148,13 +149,10 @@ button {
 
 .modal-content {
     position: relative;
-
     width: 100%;
     max-width: 760px;
     max-height: 95vh;
-
     overflow-y: auto;
-
     background: #fffaf7;
     padding: 35px;
     border-radius: 20px;
@@ -164,10 +162,8 @@ button {
     position: absolute;
     right: 20px;
     top: 14px;
-
     border: none;
     background: none;
-
     font-size: 30px;
     color: #806d6d;
 }
@@ -213,7 +209,6 @@ button {
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
-
     overflow: hidden;
     background: #252020;
     border-radius: 14px;
@@ -222,10 +217,8 @@ button {
 #camera {
     position: absolute;
     inset: 0;
-
     width: 100%;
     height: 100%;
-
     object-fit: cover;
 }
 
@@ -235,11 +228,9 @@ button {
 .camera-guide {
     position: absolute;
     inset: 0;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     pointer-events: none;
     overflow: hidden;
 }
@@ -247,17 +238,14 @@ button {
 .camera-guide svg {
     width: 100%;
     height: 100%;
-
     display: block;
     overflow: visible;
 }
 
 .garment-outline {
     fill: rgba(255, 255, 255, 0.055);
-
     stroke: white;
     stroke-width: 3;
-
     stroke-dasharray: 10 7;
     stroke-linejoin: round;
     stroke-linecap: round;
@@ -265,32 +253,25 @@ button {
 
 .garment-detail {
     fill: none;
-
     stroke: white;
     stroke-width: 2.5;
-
     stroke-dasharray: 6 5;
     stroke-linejoin: round;
 }
 
 .measurement-line {
     fill: none;
-
     stroke: #ffdc91;
     stroke-width: 2;
-
     stroke-dasharray: 8 5;
 }
 
 .camera-guide text {
     fill: white;
-
     font-size: 13px;
     font-weight: bold;
     letter-spacing: 2px;
-
     text-anchor: middle;
-
     paint-order: stroke;
     stroke: rgba(0, 0, 0, 0.75);
     stroke-width: 3px;
@@ -308,18 +289,12 @@ button {
     position: absolute;
     bottom: 12px;
     left: 50%;
-
     transform: translateX(-50%);
-
     max-width: 90%;
-
     padding: 9px 14px;
-
     color: white;
     background: rgba(0, 0, 0, 0.65);
-
     border-radius: 20px;
-
     font-size: 12px;
     text-align: center;
 }
@@ -330,13 +305,10 @@ button {
 .marker-instruction {
     background: #f5ece8;
     border-radius: 10px;
-
     padding: 13px;
     margin-top: 15px;
-
     font-size: 13px;
     line-height: 1.6;
-
     color: #806d6d;
 }
 
@@ -346,14 +318,15 @@ button {
 #capturedImage,
 .processed-image {
     display: block;
-
     width: 100%;
     max-height: 400px;
-
     object-fit: contain;
-
     background: #f1e8e5;
     border-radius: 12px;
+}
+
+#capturedImage {
+    margin-top: 15px;
 }
 
 
@@ -418,10 +391,8 @@ button {
     display: flex;
     flex-direction: column;
     gap: 8px;
-
     background: #f4e9e7;
     border-radius: 12px;
-
     padding: 16px;
     margin-top: 18px;
 }
@@ -435,6 +406,90 @@ button {
 .gift-id-box strong {
     overflow-wrap: anywhere;
     font-size: 21px;
+}
+
+
+/* QR CODE SHARING */
+
+.qr-section {
+    margin-top: 25px;
+    padding: 25px 18px;
+    text-align: center;
+    background: #fdf4f2;
+    border: 1px solid #f0dfdc;
+    border-radius: 16px;
+}
+
+.qr-section h2 {
+    color: #493b3b;
+    margin-bottom: 12px;
+}
+
+.qr-section .description {
+    max-width: 380px;
+    margin: 0 auto 20px;
+    font-size: 13px;
+}
+
+.qr-container {
+    width: 220px;
+    height: 220px;
+    padding: 12px;
+    margin: 20px auto 12px;
+    background: white;
+    border: 1px solid #eadbd8;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(120, 75, 80, 0.08);
+}
+
+.qr-container img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.qr-caption {
+    color: #927e7e;
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+.gift-link-container {
+    width: 100%;
+    margin: 0 auto 15px;
+}
+
+.gift-link-container input {
+    width: 100%;
+    padding: 12px 14px;
+    background: white;
+    border: 1px solid #e7d8d5;
+    border-radius: 9px;
+    color: #806d6d;
+    font-size: 12px;
+    text-align: center;
+    outline: none;
+}
+
+.qr-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.qr-actions button {
+    font-size: 13px;
+    padding: 12px 17px;
+}
+
+.qr-status {
+    min-height: 18px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #a96676;
+    line-height: 1.5;
 }
 
 
@@ -471,5 +526,22 @@ button {
     .camera-guide svg {
         width: 100%;
         height: 100%;
+    }
+
+    .qr-section {
+        padding: 22px 13px;
+    }
+
+    .qr-container {
+        width: 200px;
+        height: 200px;
+    }
+
+    .qr-actions {
+        flex-direction: column;
+    }
+
+    .qr-actions button {
+        width: 100%;
     }
 }

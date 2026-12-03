@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>A Gift For You | Cozy Together</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/gift.css') }}">
+</head>
+
+<body>
+
+    <main class="gift-container">
+
+        <section id="loading" class="state">
+            <div class="loader"></div>
+            <p>Preparing something special for you...</p>
+        </section>
+
+        <section id="error" class="state hidden">
+            <h1>Oops!</h1>
+            <p id="error-message">We couldn't find this gift.</p>
+        </section>
+
+        <section id="gift-content" class="hidden">
+
+            <div class="gift-heading">
+                <span class="eyebrow">A LITTLE SOMETHING FOR YOU</span>
+
+                <h1>Hey, <span id="receiver-name"></span>!</h1>
+
+                <p>Someone has prepared something special just for you.</p>
+            </div>
+
+            <div class="gift-card">
+
+                <div class="gift-image-container">
+                    <img
+                        id="gift-image"
+                        src=""
+                        alt="Your gifted clothing"
+                    >
+                </div>
+
+                <div class="gift-information">
+                    <span class="gift-label">YOUR GIFT</span>
+
+                    <h2 id="clothing-name">Your new favourite</h2>
+
+                    <p class="gift-description">
+                        A little warmth, wrapped with love.
+                    </p>
+
+                    <button id="try-on-button">
+                        Try it on
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="gift-footer">
+                Made with love by Cozy Together
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const GIFT_ID = {{ gift_id | tojson }};
+    </script>
+
+    <script src="{{ url_for('static', filename='js/gift.js') }}"></script>
+
+</body>
+</html>

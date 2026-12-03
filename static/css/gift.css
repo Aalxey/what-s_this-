@@ -1,0 +1,132 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: #f8f5f0;
+    color: #292722;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 16px;
+}
+
+.gift-container {
+    width: 100%;
+    max-width: 760px;
+    text-align: center;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.state {
+    padding: 60px 20px;
+}
+
+.loader {
+    width: 38px;
+    height: 38px;
+    border: 4px solid #e4ded4;
+    border-top-color: #92765a;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.eyebrow,
+.gift-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #9a8064;
+    font-weight: bold;
+}
+
+.gift-heading {
+    margin-bottom: 35px;
+}
+
+.gift-heading h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(34px, 7vw, 48px);
+    font-weight: normal;
+    margin: 16px 0;
+}
+
+.gift-heading p {
+    color: #817c74;
+    line-height: 1.6;
+}
+
+.gift-card {
+    background: white;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 45px rgba(60, 48, 32, 0.08);
+}
+
+.gift-image-container {
+    background: #eeeae4;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px;
+}
+
+.gift-image-container img {
+    max-width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+}
+
+.gift-information {
+    padding: 35px 20px 40px;
+}
+
+.gift-information h2 {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    font-weight: normal;
+    margin: 13px 0;
+    text-transform: capitalize;
+}
+
+.gift-description {
+    color: #89837b;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+button {
+    border: none;
+    background: #8c7154;
+    color: white;
+    padding: 15px 45px;
+    border-radius: 7px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #70583f;
+}
+
+.gift-footer {
+    margin-top: 35px;
+    font-size: 12px;
+    color: #aaa198;
+}

@@ -33,12 +33,25 @@ const measurementResults = document.getElementById("measurementResults");
 const measurementNote = document.getElementById("measurementNote");
 const giftIdDisplay = document.getElementById("giftId");
 
+// QR elements
+const qrCodeImage = document.getElementById("qrCodeImage");
+const giftLinkInput = document.getElementById("giftLink");
+
+const copyGiftLinkButton = document.getElementById("copyGiftLink");
+const downloadQrCodeButton = document.getElementById("downloadQrCode");
+const shareGiftButton = document.getElementById("shareGift");
+
+const qrStatus = document.getElementById("qrStatus");
+
 let cameraStream = null;
 let capturedBlob = null;
 let previewURL = null;
 
 let receiverName = "";
 let clothingType = "";
+
+let currentGiftUrl = "";
+let currentQrData = "";
 
 
 function showSection(section) {
@@ -106,6 +119,7 @@ async function startCamera() {
 
     } catch (error) {
         console.error(error);
+
         cameraStatus.textContent =
             "Camera permission denied or camera unavailable.";
     }
@@ -126,10 +140,19 @@ function resetInterface() {
     receiverName = "";
     clothingType = "";
 
+    currentGiftUrl = "";
+    currentQrData = "";
+
     capturedImage.removeAttribute("src");
     processedImage.removeAttribute("src");
+    qrCodeImage.removeAttribute("src");
 
+    giftIdDisplay.textContent = "";
+    giftLinkInput.value = "";
+
+    qrStatus.textContent = "";
     statusMessage.textContent = "";
+
     measurementResults.innerHTML = "";
     measurementNote.textContent = "";
 
@@ -137,6 +160,8 @@ function resetInterface() {
     showSection(formSection);
 }
 
+
+// OPEN AND CLOSE MODAL
 
 createGiftButton.addEventListener("click", () => {
     modal.classList.remove("hidden");
@@ -158,6 +183,8 @@ modal.addEventListener("click", event => {
 });
 
 
+// GIFT FORM
+
 giftForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -175,6 +202,8 @@ giftForm.addEventListener("submit", async event => {
     await startCamera();
 });
 
+
+// CAMERA CAPTURE
 
 function capturePhoto() {
     if (!cameraStream || !camera.videoWidth || !camera.videoHeight) {
@@ -253,6 +282,8 @@ retakeButton.addEventListener("click", async () => {
 });
 
 
+// MEASUREMENT DISPLAY
+
 function displayMeasurements(measurements) {
     const labels = {
         shoulder_width_cm: "Shoulder width",
@@ -289,6 +320,115 @@ function displayMeasurements(measurements) {
 }
 
 
+// DISPLAY QR CODE
+
+function displayQrCode(result) {
+    if (!result.qr_code || !result.gift_url) {
+        throw new Error("Gift created, but QR code generation failed.");
+    }
+
+    currentGiftUrl = result.gift_url;
+
+    currentQrData = `data:image/png;base64,${result.qr_code}`;
+
+    qrCodeImage.src = currentQrData;
+    giftLinkInput.value = currentGiftUrl;
+
+    qrStatus.textContent = "Your gift QR code is ready ♡";
+}
+
+
+// COPY GIFT LINK
+
+copyGiftLinkButton.addEventListener("click", async () => {
+    if (!currentGiftUrl) {
+        qrStatus.textContent = "Gift link is unavailable.";
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(currentGiftUrl);
+
+        qrStatus.textContent = "Gift link copied successfully! ♡";
+
+    } catch (error) {
+        console.error(error);
+
+        giftLinkInput.select();
+
+        try {
+            const copied = document.execCommand("copy");
+
+            qrStatus.textContent = copied
+                ? "Gift link copied successfully! ♡"
+                : "Please copy the link manually.";
+
+        } catch {
+            qrStatus.textContent = "Please copy the link manually.";
+        }
+    }
+});
+
+
+// DOWNLOAD QR CODE
+
+downloadQrCodeButton.addEventListener("click", () => {
+    if (!currentQrData) {
+        qrStatus.textContent = "QR code is unavailable.";
+        return;
+    }
+
+    const downloadLink = document.createElement("a");
+
+    downloadLink.href = currentQrData;
+    downloadLink.download = `cozy-together-${giftIdDisplay.textContent}.png`;
+
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+
+    qrStatus.textContent = "Your QR code has been downloaded! ♡";
+});
+
+
+// SHARE GIFT
+
+shareGiftButton.addEventListener("click", async () => {
+    if (!currentGiftUrl) {
+        qrStatus.textContent = "Gift link is unavailable.";
+        return;
+    }
+
+    const shareData = {
+        title: "A Gift For You ♡",
+        text: `${receiverName} has a special gift waiting for them!`,
+        url: currentGiftUrl
+    };
+
+    try {
+        if (navigator.share && navigator.canShare?.(shareData)) {
+            await navigator.share(shareData);
+
+            qrStatus.textContent = "Gift sharing opened successfully! ♡";
+
+        } else {
+            await navigator.clipboard.writeText(currentGiftUrl);
+
+            qrStatus.textContent =
+                "Sharing isn't supported here. Gift link copied instead! ♡";
+        }
+
+    } catch (error) {
+        if (error.name !== "AbortError") {
+            console.error(error);
+            qrStatus.textContent = "Could not share the gift. Try copying the link.";
+        }
+    }
+});
+
+
+// ANALYZE GARMENT AND CREATE GIFT
+
 analyzeButton.addEventListener("click", async () => {
     if (!capturedBlob) {
         statusMessage.textContent = "Capture a photo first.";
@@ -321,7 +461,11 @@ analyzeButton.addEventListener("click", async () => {
         displayMeasurements(result.measurements);
 
         processedImage.src = result.processed_image;
+
         giftIdDisplay.textContent = result.gift_id;
+
+        // Generate and display the gift QR code.
+        displayQrCode(result);
 
         showSection(resultsSection);
 
@@ -335,6 +479,8 @@ analyzeButton.addEventListener("click", async () => {
     }
 });
 
+
+// FINISH
 
 finishButton.addEventListener("click", () => {
     modal.classList.add("hidden");

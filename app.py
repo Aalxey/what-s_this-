@@ -3,6 +3,10 @@ import os
 import uuid
 import logging
 
+import qrcode
+from io import BytesIO
+import base64
+
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -60,6 +64,36 @@ ARUCO_DETECTOR = cv2.aruco.ArucoDetector(
     ARUCO_DICTIONARY,
     DETECTOR_PARAMETERS
 )
+
+
+
+
+def generate_qr_code(gift_id):
+    gift_url = f"https://what-s-this.onrender.com/gift/{gift_id}"
+
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=10,
+        border=4,
+    )
+
+    qr.add_data(gift_url)
+    qr.make(fit=True)
+
+    qr_image = qr.make_image(
+        fill_color="black",
+        back_color="white"
+    )
+
+    buffer = BytesIO()
+    qr_image.save(buffer, format="PNG")
+
+    qr_base64 = base64.b64encode(
+        buffer.getvalue()
+    ).decode("utf-8")
+
+    return qr_base64
 
 
 # --------------------------------------------------
@@ -491,6 +525,14 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/gift/<gift_id>")
+def gift_page(gift_id):
+    return render_template(
+        "gift.html",
+        gift_id=gift_id
+    )
+
+
 # --------------------------------------------------
 # CREATE GIFT
 # --------------------------------------------------
@@ -634,6 +676,10 @@ def create_gift():
             gift_data
         ).execute()
 
+        gift_url = f"https://what-s-this.onrender.com/gift/{gift_id}"
+
+        qr_code = generate_qr_code(gift_id)
+
         return jsonify({
             "success": True,
             "gift_id": gift_id,
@@ -641,7 +687,9 @@ def create_gift():
             "clothing_type": clothing_type,
             "measurements": measurements,
             "original_image": get_signed_image_url(original_path),
-            "processed_image": get_signed_image_url(processed_path)
+            "processed_image": get_signed_image_url(processed_path),
+            "gift_url": gift_url,
+            "qr_code": qr_code
         }), 201
 
     except Exception:

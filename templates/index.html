@@ -56,7 +56,6 @@
             </form>
         </section>
 
-
         <!-- CAMERA SECTION -->
         <section id="cameraSection" class="hidden">
 
@@ -81,8 +80,6 @@
                         viewBox="0 0 700 560"
                         xmlns="http://www.w3.org/2000/svg"
                     >
-
-                        <!-- Hood -->
                         <path
                             class="garment-outline"
                             d="
@@ -94,7 +91,6 @@
                             "
                         />
 
-                        <!-- Hood opening -->
                         <path
                             class="garment-detail"
                             d="
@@ -104,7 +100,6 @@
                             "
                         />
 
-                        <!-- Body and full sleeves -->
                         <path
                             class="garment-outline"
                             d="
@@ -129,7 +124,6 @@
                             "
                         />
 
-                        <!-- Ribbed cuffs -->
                         <path
                             class="garment-detail"
                             d="M30 370 L105 405 M670 370 L595 405"
@@ -145,7 +139,6 @@
                             "
                         />
 
-                        <!-- Waistband -->
                         <path
                             class="garment-detail"
                             d="
@@ -154,7 +147,6 @@
                             "
                         />
 
-                        <!-- Kangaroo pocket -->
                         <path
                             class="garment-detail"
                             d="
@@ -165,7 +157,6 @@
                             "
                         />
 
-                        <!-- Drawstrings -->
                         <path
                             class="garment-detail"
                             d="M325 165 L320 225 M375 165 L380 225"
@@ -174,14 +165,11 @@
                         <circle cx="320" cy="228" r="4" class="garment-dot"/>
                         <circle cx="380" cy="228" r="4" class="garment-dot"/>
 
-                        <!-- Measurement guides -->
                         <path class="measurement-line" d="M210 280 L490 280"/>
 
                         <text x="350" y="270">CHEST WIDTH</text>
                         <text x="350" y="450">BODY LENGTH</text>
-
                     </svg>
-
 
                     <!-- FULL SWEATER GUIDE -->
                     <svg
@@ -190,8 +178,6 @@
                         viewBox="0 0 700 560"
                         xmlns="http://www.w3.org/2000/svg"
                     >
-
-                        <!-- Complete sweater and long sleeves -->
                         <path
                             class="garment-outline"
                             d="
@@ -216,7 +202,6 @@
                             "
                         />
 
-                        <!-- Crewneck collar -->
                         <path
                             class="garment-detail"
                             d="M260 145 Q265 205 350 205 Q435 205 440 145"
@@ -227,7 +212,6 @@
                             d="M275 150 Q285 190 350 190 Q415 190 425 150"
                         />
 
-                        <!-- Ribbed sleeve cuffs -->
                         <path
                             class="garment-detail"
                             d="M30 370 L105 405 M670 370 L595 405"
@@ -243,7 +227,6 @@
                             "
                         />
 
-                        <!-- Ribbed waistband -->
                         <path
                             class="garment-detail"
                             d="
@@ -252,12 +235,10 @@
                             "
                         />
 
-                        <!-- Measurement guides -->
                         <path class="measurement-line" d="M210 280 L490 280"/>
 
                         <text x="350" y="270">CHEST WIDTH</text>
                         <text x="350" y="450">BODY LENGTH</text>
-
                     </svg>
 
                 </div>
@@ -279,7 +260,6 @@
             </button>
 
         </section>
-
 
         <!-- PHOTO PREVIEW -->
         <section id="previewSection" class="hidden">
@@ -307,7 +287,6 @@
 
         </section>
 
-
         <!-- MEASUREMENT RESULTS -->
         <section id="resultsSection" class="hidden">
 
@@ -331,6 +310,70 @@
             <div class="gift-id-box">
                 <span>YOUR GIFT ID</span>
                 <strong id="giftId"></strong>
+            </div>
+
+            <!-- QR CODE SHARING -->
+            <div class="qr-section">
+
+                <p class="eyebrow">SHARE THE WARMTH</p>
+                <h2>Your gift is ready ♡</h2>
+
+                <p class="description">
+                    Let someone special scan this QR code
+                    to discover their gift.
+                </p>
+
+                <div class="qr-container">
+                    <img
+                        id="qrCodeImage"
+                        src=""
+                        alt="Gift QR Code"
+                    >
+                </div>
+
+                <p class="qr-caption">
+                    Scan to open your personal gift
+                </p>
+
+                <div class="gift-link-container">
+                    <input
+                        id="giftLink"
+                        type="text"
+                        readonly
+                        aria-label="Gift sharing link"
+                    >
+                </div>
+
+                <div class="qr-actions">
+
+                    <button
+                        class="secondary-button"
+                        type="button"
+                        id="copyGiftLink"
+                    >
+                        Copy Gift Link
+                    </button>
+
+                    <button
+                        class="primary-button"
+                        type="button"
+                        id="downloadQrCode"
+                    >
+                        Download QR Code
+                    </button>
+
+                    <button
+                        class="secondary-button"
+                        type="button"
+                        id="shareGift"
+                    >
+                        Share Gift ♡
+                    </button>
+
+                </div>
+
+                <p id="qrStatus" class="qr-status"></p>
+
             </div>
 
             <button class="primary-button full-button" id="finishButton">
