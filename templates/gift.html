@@ -3,75 +3,159 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>A Gift For You | Cozy Together</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/gift.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/gift.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
 </head>
 
 <body>
+<main class="page">
 
-    <main class="gift-container">
+    <!-- Loading -->
+    <section id="loading" class="screen">
+        <div class="loader"></div>
+        <p>Someone is preparing something special...</p>
+    </section>
 
-        <section id="loading" class="state">
-            <div class="loader"></div>
-            <p>Preparing something special for you...</p>
-        </section>
+    <!-- Error -->
+    <section id="error" class="screen hidden">
+        <h1>Oh no!</h1>
+        <p id="error-message">We couldn't find this gift.</p>
+    </section>
 
-        <section id="error" class="state hidden">
-            <h1>Oops!</h1>
-            <p id="error-message">We couldn't find this gift.</p>
-        </section>
+    <!-- The question -->
+    <section id="question-screen" class="screen hidden">
+        <div class="eyebrow">A LITTLE QUESTION FOR YOU</div>
 
-        <section id="gift-content" class="hidden">
+        <div class="question-emoji">🎁</div>
 
-            <div class="gift-heading">
-                <span class="eyebrow">A LITTLE SOMETHING FOR YOU</span>
+        <h1 id="question-title">
+            Would you like to wear my sweater?
+        </h1>
 
-                <h1>Hey, <span id="receiver-name"></span>!</h1>
+        <p id="question-message">
+            I picked something special just for you.
+        </p>
 
-                <p>Someone has prepared something special just for you.</p>
+        <div class="question-actions">
+            <button id="yes-button" class="primary-button">
+                Yes, of course!
+            </button>
+
+            <button id="no-button" class="secondary-button">
+                No
+            </button>
+        </div>
+    </section>
+
+    <!-- Yahoo reveal -->
+    <section id="reveal-screen" class="screen hidden">
+        <div class="reveal-emoji">🥳</div>
+        <div class="eyebrow">THE BEST ANSWER EVER</div>
+        <h1>YAHOO!!!</h1>
+        <p>I knew you'd say yes! Here's your gift. ❤️</p>
+    </section>
+
+    <!-- Gift page -->
+    <section id="gift-screen" class="screen hidden">
+        <div class="eyebrow">MADE JUST FOR YOU</div>
+
+        <h1>Hey, <span id="receiver-name"></span>! ❤️</h1>
+
+        <p class="subtitle">
+            A little warmth, wrapped with love.
+        </p>
+
+        <div class="gift-card">
+            <div class="gift-image-area">
+                <img id="gift-image" src="" alt="Your gifted clothing">
             </div>
 
-            <div class="gift-card">
-
-                <div class="gift-image-container">
-                    <img
-                        id="gift-image"
-                        src=""
-                        alt="Your gifted clothing"
-                    >
-                </div>
-
-                <div class="gift-information">
-                    <span class="gift-label">YOUR GIFT</span>
-
-                    <h2 id="clothing-name">Your new favourite</h2>
-
-                    <p class="gift-description">
-                        A little warmth, wrapped with love.
-                    </p>
-
-                    <button id="try-on-button">
-                        Try it on
-                    </button>
-                </div>
-
+            <div class="gift-details">
+                <div class="eyebrow">YOUR GIFT</div>
+                <h2 id="clothing-name">Your new favourite</h2>
             </div>
+        </div>
 
-            <div class="gift-footer">
-                Made with love by Cozy Together
+        <button id="try-on-button" class="primary-button try-button">
+            Try it on ♡
+        </button>
+
+        <p class="footer">Made with love by Cozy Together</p>
+    </section>
+
+    <!-- Camera -->
+    <section id="camera-screen" class="screen camera-screen hidden">
+        <div class="camera-heading">
+            <h1>Your virtual fitting room</h1>
+            <p>Stand back a little and face the camera.</p>
+        </div>
+
+        <div class="camera-frame">
+            <video id="camera-video"
+                   autoplay
+                   muted
+                   playsinline></video>
+
+            <canvas id="camera-canvas"></canvas>
+
+            <div id="camera-loading" class="camera-loading">
+                Preparing your camera and fitting room...
             </div>
+        </div>
 
-        </section>
+        <p id="camera-status" class="camera-status">
+            Position your upper body inside the camera.
+        </p>
 
-    </main>
+        <div class="camera-actions">
+            <button id="capture-button" class="primary-button" disabled>
+                Take photo
+            </button>
 
-    <script>
-        const GIFT_ID = {{ gift_id | tojson }};
-    </script>
+            <button id="close-camera-button" class="secondary-button">
+                Close camera
+            </button>
+        </div>
+    </section>
 
-    <script src="{{ url_for('static', filename='js/gift.js') }}"></script>
+    <!-- Captured photo -->
+    <section id="photo-screen" class="screen hidden">
+        <div class="eyebrow">LOOK AT YOU! ❤️</div>
+        <h1>Looking lovely!</h1>
+        <p class="subtitle">Tap your photo to save it.</p>
 
+        <a id="save-photo-link" download="cozy-together-photo.png">
+            <img id="captured-photo"
+                 class="captured-photo"
+                 alt="Your virtual try-on photo">
+        </a>
+
+        <p class="save-hint">Tap the photo to download it to your phone.</p>
+
+        <div class="camera-actions">
+            <button id="retake-button" class="primary-button">
+                Retake photo
+            </button>
+
+            <button id="photo-close-button" class="secondary-button">
+                Back to gift
+            </button>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    const GIFT_ID = {{ gift_id | tojson }};
+</script>
+
+<script src="{{ url_for('static', filename='js/gift.js') }}"></script>
 </body>
 </html>
