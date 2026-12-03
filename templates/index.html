@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cozy Together ♡</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="logo">Cozy Together <span>♡</span></div>
+    <p>A little warmth, sent with love.</p>
+</nav>
+
+<main class="hero">
+    <div class="hero-content">
+        <p class="eyebrow">A GIFT MADE PERSONAL</p>
+        <h1>Send a little<br><span>warmth.</span></h1>
+        <p>Create a clothing gift and let someone special try it on virtually.</p>
+        <button class="primary-button" id="createGift">Create a Gift ♡</button>
+    </div>
+    <div class="hero-heart">♡</div>
+</main>
+
+<div class="modal hidden" id="giftModal">
+    <div class="modal-content">
+
+        <button class="close-button" id="closeModal" aria-label="Close">×</button>
+
+        <!-- GIFT FORM -->
+        <section id="formSection">
+            <p class="eyebrow">CREATE YOUR GIFT</p>
+            <h2>Who is it for?</h2>
+
+            <form id="giftForm">
+                <label for="receiverName">Receiver's name</label>
+                <input
+                    id="receiverName"
+                    maxlength="60"
+                    required
+                    placeholder="Enter their name"
+                >
+
+                <label for="clothingType">Choose clothing</label>
+                <select id="clothingType" required>
+                    <option value="">Select clothing</option>
+                    <option value="hoodie">Hoodie</option>
+                    <option value="sweater">Sweater</option>
+                </select>
+
+                <button class="primary-button full-button" type="submit">
+                    Open Camera ♡
+                </button>
+            </form>
+        </section>
+
+
+        <!-- CAMERA SECTION -->
+        <section id="cameraSection" class="hidden">
+
+            <p class="eyebrow">GARMENT CAPTURE</p>
+            <h2>Lay it flat</h2>
+
+            <p class="description">
+                Spread both sleeves naturally. Keep the complete garment
+                and the printed 5 cm calibration marker visible.
+            </p>
+
+            <div class="camera-container">
+
+                <video id="camera" autoplay playsinline muted></video>
+
+                <div class="camera-guide">
+
+                    <!-- FULL HOODIE GUIDE -->
+                    <svg
+                        id="hoodieGuide"
+                        class="hidden"
+                        viewBox="0 0 700 560"
+                        xmlns="http://www.w3.org/2000/svg"
+                    >
+
+                        <!-- Hood -->
+                        <path
+                            class="garment-outline"
+                            d="
+                                M270 155
+                                C245 105 255 35 350 25
+                                C445 35 455 105 430 155
+                                C410 180 385 190 350 190
+                                C315 190 290 180 270 155 Z
+                            "
+                        />
+
+                        <!-- Hood opening -->
+                        <path
+                            class="garment-detail"
+                            d="
+                                M295 145
+                                C300 95 320 70 350 70
+                                C380 70 400 95 405 145
+                            "
+                        />
+
+                        <!-- Body and full sleeves -->
+                        <path
+                            class="garment-outline"
+                            d="
+                                M270 145
+                                L205 165
+                                L80 245
+                                L30 370
+                                L105 405
+                                L170 300
+                                L190 325
+                                L190 490
+                                Q350 515 510 490
+                                L510 325
+                                L530 300
+                                L595 405
+                                L670 370
+                                L620 245
+                                L495 165
+                                L430 145
+                                C410 180 385 190 350 190
+                                C315 190 290 180 270 145 Z
+                            "
+                        />
+
+                        <!-- Ribbed cuffs -->
+                        <path
+                            class="garment-detail"
+                            d="M30 370 L105 405 M670 370 L595 405"
+                        />
+
+                        <path
+                            class="garment-detail"
+                            d="
+                                M40 380 L95 407
+                                M48 360 L103 387
+                                M660 380 L605 407
+                                M652 360 L597 387
+                            "
+                        />
+
+                        <!-- Waistband -->
+                        <path
+                            class="garment-detail"
+                            d="
+                                M190 465 Q350 490 510 465
+                                M190 490 Q350 515 510 490
+                            "
+                        />
+
+                        <!-- Kangaroo pocket -->
+                        <path
+                            class="garment-detail"
+                            d="
+                                M270 340
+                                L430 340
+                                L410 415
+                                Q350 435 290 415 Z
+                            "
+                        />
+
+                        <!-- Drawstrings -->
+                        <path
+                            class="garment-detail"
+                            d="M325 165 L320 225 M375 165 L380 225"
+                        />
+
+                        <circle cx="320" cy="228" r="4" class="garment-dot"/>
+                        <circle cx="380" cy="228" r="4" class="garment-dot"/>
+
+                        <!-- Measurement guides -->
+                        <path class="measurement-line" d="M210 280 L490 280"/>
+
+                        <text x="350" y="270">CHEST WIDTH</text>
+                        <text x="350" y="450">BODY LENGTH</text>
+
+                    </svg>
+
+
+                    <!-- FULL SWEATER GUIDE -->
+                    <svg
+                        id="sweaterGuide"
+                        class="hidden"
+                        viewBox="0 0 700 560"
+                        xmlns="http://www.w3.org/2000/svg"
+                    >
+
+                        <!-- Complete sweater and long sleeves -->
+                        <path
+                            class="garment-outline"
+                            d="
+                                M260 145
+                                L205 165
+                                L80 245
+                                L30 370
+                                L105 405
+                                L170 300
+                                L190 325
+                                L190 490
+                                Q350 515 510 490
+                                L510 325
+                                L530 300
+                                L595 405
+                                L670 370
+                                L620 245
+                                L495 165
+                                L440 145
+                                L410 180
+                                Q350 210 290 180 Z
+                            "
+                        />
+
+                        <!-- Crewneck collar -->
+                        <path
+                            class="garment-detail"
+                            d="M260 145 Q265 205 350 205 Q435 205 440 145"
+                        />
+
+                        <path
+                            class="garment-detail"
+                            d="M275 150 Q285 190 350 190 Q415 190 425 150"
+                        />
+
+                        <!-- Ribbed sleeve cuffs -->
+                        <path
+                            class="garment-detail"
+                            d="M30 370 L105 405 M670 370 L595 405"
+                        />
+
+                        <path
+                            class="garment-detail"
+                            d="
+                                M40 380 L95 407
+                                M48 360 L103 387
+                                M660 380 L605 407
+                                M652 360 L597 387
+                            "
+                        />
+
+                        <!-- Ribbed waistband -->
+                        <path
+                            class="garment-detail"
+                            d="
+                                M190 465 Q350 490 510 465
+                                M190 490 Q350 515 510 490
+                            "
+                        />
+
+                        <!-- Measurement guides -->
+                        <path class="measurement-line" d="M210 280 L490 280"/>
+
+                        <text x="350" y="270">CHEST WIDTH</text>
+                        <text x="350" y="450">BODY LENGTH</text>
+
+                    </svg>
+
+                </div>
+
+                <div class="camera-status" id="cameraStatus">
+                    Starting camera...
+                </div>
+
+            </div>
+
+            <div class="marker-instruction">
+                <strong>Calibration marker:</strong>
+                Place the printed 5 cm ArUco marker beside the garment,
+                on the same flat surface.
+            </div>
+
+            <button class="primary-button full-button" id="captureButton">
+                Capture Garment
+            </button>
+
+        </section>
+
+
+        <!-- PHOTO PREVIEW -->
+        <section id="previewSection" class="hidden">
+
+            <p class="eyebrow">CHECK YOUR PHOTO</p>
+            <h2>Is everything visible?</h2>
+
+            <p class="description">
+                Check both sleeves, the bottom hem, and the calibration marker.
+            </p>
+
+            <img id="capturedImage" alt="Captured garment">
+
+            <div class="button-row">
+                <button class="secondary-button" id="retakeButton">
+                    Retake
+                </button>
+
+                <button class="primary-button" id="analyzeButton">
+                    Analyze Garment
+                </button>
+            </div>
+
+            <p id="statusMessage" class="status"></p>
+
+        </section>
+
+
+        <!-- MEASUREMENT RESULTS -->
+        <section id="resultsSection" class="hidden">
+
+            <p class="eyebrow">AUTOMATIC ESTIMATES</p>
+            <h2>Your garment measurements</h2>
+
+            <p class="description">
+                These are experimental estimates from the garment silhouette.
+            </p>
+
+            <img
+                id="processedImage"
+                class="processed-image"
+                alt="Detected garment"
+            >
+
+            <div id="measurementResults" class="measurements"></div>
+
+            <p id="measurementNote" class="measurement-note"></p>
+
+            <div class="gift-id-box">
+                <span>YOUR GIFT ID</span>
+                <strong id="giftId"></strong>
+            </div>
+
+            <button class="primary-button full-button" id="finishButton">
+                Done ♡
+            </button>
+
+        </section>
+
+        <canvas id="captureCanvas" class="hidden"></canvas>
+
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+</html>

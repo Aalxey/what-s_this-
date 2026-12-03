@@ -1,0 +1,475 @@
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #fffaf7;
+    color: #493b3b;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.hidden {
+    display: none !important;
+}
+
+
+/* NAVBAR */
+
+.navbar {
+    padding: 24px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: #bd7e8c;
+}
+
+.navbar p {
+    color: #927e7e;
+    font-size: 14px;
+}
+
+
+/* HERO */
+
+.hero {
+    min-height: 75vh;
+    padding: 80px 12%;
+    background: #f8e9e7;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hero-content {
+    max-width: 540px;
+}
+
+.eyebrow {
+    color: #bd7e8c;
+    font-size: 11px;
+    letter-spacing: 3px;
+    font-weight: bold;
+    margin-bottom: 18px;
+}
+
+.hero h1 {
+    font-size: clamp(48px, 7vw, 82px);
+    line-height: 1.05;
+    margin-bottom: 20px;
+}
+
+.hero h1 span {
+    color: #bd7e8c;
+}
+
+.hero-content > p:not(.eyebrow) {
+    color: #806d6d;
+    line-height: 1.8;
+    margin-bottom: 25px;
+}
+
+.hero-heart {
+    color: #e6bdc5;
+    font-size: 220px;
+}
+
+
+/* BUTTONS */
+
+.primary-button,
+.secondary-button {
+    border: 0;
+    border-radius: 30px;
+    padding: 14px 24px;
+    transition: 0.2s;
+}
+
+.primary-button {
+    color: white;
+    background: #bd7e8c;
+}
+
+.primary-button:hover {
+    background: #a96676;
+}
+
+.primary-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.secondary-button {
+    color: #755e61;
+    background: #f2e6e4;
+}
+
+.full-button {
+    width: 100%;
+    margin-top: 22px;
+}
+
+
+/* MODAL */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    padding: 15px;
+
+    background: rgba(35, 25, 25, 0.7);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    position: relative;
+
+    width: 100%;
+    max-width: 760px;
+    max-height: 95vh;
+
+    overflow-y: auto;
+
+    background: #fffaf7;
+    padding: 35px;
+    border-radius: 20px;
+}
+
+.close-button {
+    position: absolute;
+    right: 20px;
+    top: 14px;
+
+    border: none;
+    background: none;
+
+    font-size: 30px;
+    color: #806d6d;
+}
+
+.modal-content h2 {
+    font-size: 29px;
+    margin-bottom: 12px;
+}
+
+.description {
+    color: #927e7e;
+    line-height: 1.6;
+    margin-bottom: 22px;
+}
+
+
+/* GIFT FORM */
+
+#giftForm {
+    display: flex;
+    flex-direction: column;
+}
+
+#giftForm label {
+    margin: 17px 0 8px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+#giftForm input,
+#giftForm select {
+    border: 1px solid #e7d8d5;
+    border-radius: 10px;
+    padding: 14px;
+    background: white;
+    width: 100%;
+}
+
+
+/* CAMERA */
+
+.camera-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+
+    overflow: hidden;
+    background: #252020;
+    border-radius: 14px;
+}
+
+#camera {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+}
+
+
+/* GARMENT GUIDE */
+
+.camera-guide {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.camera-guide svg {
+    width: 100%;
+    height: 100%;
+
+    display: block;
+    overflow: visible;
+}
+
+.garment-outline {
+    fill: rgba(255, 255, 255, 0.055);
+
+    stroke: white;
+    stroke-width: 3;
+
+    stroke-dasharray: 10 7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.garment-detail {
+    fill: none;
+
+    stroke: white;
+    stroke-width: 2.5;
+
+    stroke-dasharray: 6 5;
+    stroke-linejoin: round;
+}
+
+.measurement-line {
+    fill: none;
+
+    stroke: #ffdc91;
+    stroke-width: 2;
+
+    stroke-dasharray: 8 5;
+}
+
+.camera-guide text {
+    fill: white;
+
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+
+    text-anchor: middle;
+
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.75);
+    stroke-width: 3px;
+}
+
+.garment-dot {
+    fill: white;
+    stroke: none;
+}
+
+
+/* CAMERA STATUS */
+
+.camera-status {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    max-width: 90%;
+
+    padding: 9px 14px;
+
+    color: white;
+    background: rgba(0, 0, 0, 0.65);
+
+    border-radius: 20px;
+
+    font-size: 12px;
+    text-align: center;
+}
+
+
+/* CALIBRATION INSTRUCTIONS */
+
+.marker-instruction {
+    background: #f5ece8;
+    border-radius: 10px;
+
+    padding: 13px;
+    margin-top: 15px;
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    color: #806d6d;
+}
+
+
+/* IMAGE PREVIEW */
+
+#capturedImage,
+.processed-image {
+    display: block;
+
+    width: 100%;
+    max-height: 400px;
+
+    object-fit: contain;
+
+    background: #f1e8e5;
+    border-radius: 12px;
+}
+
+
+/* PREVIEW BUTTONS */
+
+.button-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.button-row button {
+    flex: 1;
+}
+
+.status {
+    text-align: center;
+    color: #a96676;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+
+/* MEASUREMENTS */
+
+.measurements {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.measurement-card {
+    background: #f4e9e7;
+    border-radius: 12px;
+    padding: 15px;
+}
+
+.measurement-card span {
+    display: block;
+    color: #927e7e;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.measurement-card strong {
+    font-size: 22px;
+    color: #493b3b;
+}
+
+.measurement-note {
+    margin-top: 15px;
+    color: #927e7e;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* GIFT ID */
+
+.gift-id-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    background: #f4e9e7;
+    border-radius: 12px;
+
+    padding: 16px;
+    margin-top: 18px;
+}
+
+.gift-id-box span {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #927e7e;
+}
+
+.gift-id-box strong {
+    overflow-wrap: anywhere;
+    font-size: 21px;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .navbar {
+        padding: 20px;
+    }
+
+    .navbar p,
+    .hero-heart {
+        display: none;
+    }
+
+    .hero {
+        padding: 60px 25px;
+        min-height: 80vh;
+    }
+
+    .modal-content {
+        padding: 28px 17px;
+    }
+
+    .measurements {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .button-row {
+        flex-direction: column;
+    }
+
+    .camera-guide svg {
+        width: 100%;
+        height: 100%;
+    }
+}
