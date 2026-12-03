@@ -1,6 +1,5 @@
 
 import os
-import json
 import uuid
 import logging
 
@@ -32,7 +31,13 @@ if not SUPABASE_URL or not SUPABASE_KEY:
     )
 
 BUCKET_NAME = "gifts"
-SIGNED_URL_EXPIRY = 60 * 60 * 24  # 24 hours
+SIGNED_URL_EXPIRY = 86400
+
+MAX_IMAGE_SIZE = 10 * 1024 * 1024
+MAX_PROCESSING_DIMENSION = 800
+GRABCUT_ITERATIONS = 2
+
+MARKER_SIZE_CM = 5.0
 
 supabase = create_client(
     SUPABASE_URL,
@@ -45,10 +50,15 @@ app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 logging.basicConfig(level=logging.INFO)
 
-MARKER_SIZE_CM = 5.0
-
 ARUCO_DICTIONARY = cv2.aruco.getPredefinedDictionary(
     cv2.aruco.DICT_4X4_50
+)
+
+DETECTOR_PARAMETERS = cv2.aruco.DetectorParameters()
+
+ARUCO_DETECTOR = cv2.aruco.ArucoDetector(
+    ARUCO_DICTIONARY,
+    DETECTOR_PARAMETERS
 )
 
 
@@ -58,14 +68,7 @@ ARUCO_DICTIONARY = cv2.aruco.getPredefinedDictionary(
 
 def detect_calibration_marker(image):
 
-    detector_parameters = cv2.aruco.DetectorParameters()
-
-    detector = cv2.aruco.ArucoDetector(
-        ARUCO_DICTIONARY,
-        detector_parameters
-    )
-
-    corners, ids, _ = detector.detectMarkers(image)
+    corners, ids, _ = ARUCO_DETECTOR.detectMarkers(image)
 
     if ids is None or len(ids) == 0:
         raise ValueError(
@@ -84,12 +87,44 @@ def detect_calibration_marker(image):
 
     marker_pixels = float(np.mean(side_lengths))
 
-    if marker_pixels <= 0:
-        raise ValueError("Invalid calibration marker.")
+    if marker_pixels < 5:
+        raise ValueError(
+            "Calibration marker is too small. "
+            "Move the camera closer."
+        )
 
     pixels_per_cm = marker_pixels / MARKER_SIZE_CM
 
     return pixels_per_cm, points
+
+
+# --------------------------------------------------
+# IMAGE RESIZING
+# --------------------------------------------------
+
+def prepare_processing_image(image, marker_points):
+
+    height, width = image.shape[:2]
+
+    longest_side = max(width, height)
+
+    if longest_side <= MAX_PROCESSING_DIMENSION:
+        return image, marker_points.copy(), 1.0
+
+    scale = MAX_PROCESSING_DIMENSION / longest_side
+
+    new_width = max(1, int(width * scale))
+    new_height = max(1, int(height * scale))
+
+    resized = cv2.resize(
+        image,
+        (new_width, new_height),
+        interpolation=cv2.INTER_AREA
+    )
+
+    resized_marker_points = marker_points * scale
+
+    return resized, resized_marker_points, scale
 
 
 # --------------------------------------------------
@@ -100,8 +135,8 @@ def segment_garment(image, marker_points):
 
     height, width = image.shape[:2]
 
-    margin_x = int(width * 0.025)
-    margin_y = int(height * 0.025)
+    margin_x = max(1, int(width * 0.025))
+    margin_y = max(1, int(height * 0.025))
 
     rectangle = (
         margin_x,
@@ -110,10 +145,20 @@ def segment_garment(image, marker_points):
         height - 2 * margin_y
     )
 
-    mask = np.zeros((height, width), np.uint8)
+    mask = np.zeros(
+        (height, width),
+        np.uint8
+    )
 
-    background_model = np.zeros((1, 65), np.float64)
-    foreground_model = np.zeros((1, 65), np.float64)
+    background_model = np.zeros(
+        (1, 65),
+        np.float64
+    )
+
+    foreground_model = np.zeros(
+        (1, 65),
+        np.float64
+    )
 
     cv2.grabCut(
         image,
@@ -121,31 +166,33 @@ def segment_garment(image, marker_points):
         rectangle,
         background_model,
         foreground_model,
-        6,
+        GRABCUT_ITERATIONS,
         cv2.GC_INIT_WITH_RECT
     )
 
     foreground = np.where(
-        (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD),
+        (mask == cv2.GC_FGD) |
+        (mask == cv2.GC_PR_FGD),
         255,
         0
     ).astype(np.uint8)
 
-    marker_polygon = marker_points.astype(np.int32)
-
     cv2.fillConvexPoly(
         foreground,
-        marker_polygon,
+        marker_points.astype(np.int32),
         0
     )
 
-    kernel = np.ones((7, 7), np.uint8)
+    kernel = np.ones(
+        (5, 5),
+        np.uint8
+    )
 
     foreground = cv2.morphologyEx(
         foreground,
         cv2.MORPH_CLOSE,
         kernel,
-        iterations=2
+        iterations=1
     )
 
     foreground = cv2.morphologyEx(
@@ -172,8 +219,10 @@ def segment_garment(image, marker_points):
         key=cv2.contourArea
     )
 
-    if cv2.contourArea(garment_contour) < width * height * 0.03:
-        raise ValueError("Detected garment area is too small.")
+    if cv2.contourArea(garment_contour) < height * width * 0.03:
+        raise ValueError(
+            "Detected garment area is too small."
+        )
 
     garment_mask = np.zeros_like(foreground)
 
@@ -199,6 +248,7 @@ def central_width_at(mask, y):
     y = max(0, min(height - 1, int(y)))
 
     row = mask[y] > 0
+
     center = width // 2
 
     if not row[center]:
@@ -319,24 +369,35 @@ def measure_garment(mask, contour, pixels_per_cm):
 
 def process_garment(image):
 
-    pixels_per_cm, marker_points = detect_calibration_marker(
-        image
+    original_pixels_per_cm, original_marker_points = (
+        detect_calibration_marker(image)
+    )
+
+    processing_image, processing_marker_points, scale = (
+        prepare_processing_image(
+            image,
+            original_marker_points
+        )
+    )
+
+    processing_pixels_per_cm = (
+        original_pixels_per_cm * scale
     )
 
     garment_mask, contour = segment_garment(
-        image,
-        marker_points
+        processing_image,
+        processing_marker_points
     )
 
     measurements = measure_garment(
         garment_mask,
         contour,
-        pixels_per_cm
+        processing_pixels_per_cm
     )
 
     x, y, width, height = cv2.boundingRect(contour)
 
-    cropped_image = image[
+    cropped_image = processing_image[
         y:y + height,
         x:x + width
     ]
@@ -355,7 +416,8 @@ def process_garment(image):
 
     success, encoded = cv2.imencode(
         ".png",
-        transparent
+        transparent,
+        [cv2.IMWRITE_PNG_COMPRESSION, 3]
     )
 
     if not success:
@@ -372,7 +434,7 @@ def process_garment(image):
 
 def upload_image(path, image_bytes, content_type):
 
-    result = supabase.storage.from_(BUCKET_NAME).upload(
+    return supabase.storage.from_(BUCKET_NAME).upload(
         path=path,
         file=image_bytes,
         file_options={
@@ -381,13 +443,15 @@ def upload_image(path, image_bytes, content_type):
         }
     )
 
-    return result
-
 
 def delete_uploaded_files(paths):
 
+    if not paths:
+        return
+
     try:
         supabase.storage.from_(BUCKET_NAME).remove(paths)
+
     except Exception:
         app.logger.exception(
             "Could not clean up uploaded files."
@@ -468,7 +532,7 @@ def create_gift():
 
     raw_image = image_file.read()
 
-    if len(raw_image) < 4 or len(raw_image) > 10 * 1024 * 1024:
+    if len(raw_image) < 4 or len(raw_image) > MAX_IMAGE_SIZE:
         return jsonify({
             "error": "Invalid image size."
         }), 400
@@ -490,9 +554,7 @@ def create_gift():
 
     try:
 
-        processed_bytes, measurements = process_garment(
-            image
-        )
+        processed_bytes, measurements = process_garment(image)
 
     except ValueError as error:
 
@@ -510,6 +572,16 @@ def create_gift():
             "error": "Image processing failed. Try a clearer photo."
         }), 400
 
+    except Exception:
+
+        app.logger.exception(
+            "Unexpected image processing error."
+        )
+
+        return jsonify({
+            "error": "Unexpected image processing error."
+        }), 500
+
     gift_id = uuid.uuid4().hex[:12]
 
     original_path = f"{gift_id}/original.jpg"
@@ -517,7 +589,8 @@ def create_gift():
 
     success, original_encoded = cv2.imencode(
         ".jpg",
-        image
+        image,
+        [cv2.IMWRITE_JPEG_QUALITY, 90]
     )
 
     if not success:
@@ -529,7 +602,6 @@ def create_gift():
 
     try:
 
-        # Upload original photograph.
         upload_image(
             original_path,
             original_encoded.tobytes(),
@@ -538,7 +610,6 @@ def create_gift():
 
         uploaded_paths.append(original_path)
 
-        # Upload transparent garment image.
         upload_image(
             processed_path,
             processed_bytes,
@@ -547,7 +618,6 @@ def create_gift():
 
         uploaded_paths.append(processed_path)
 
-        # Save gift information in Supabase.
         gift_data = {
             "gift_id": gift_id,
             "receiver_name": receiver_name,
@@ -570,12 +640,8 @@ def create_gift():
             "receiver_name": receiver_name,
             "clothing_type": clothing_type,
             "measurements": measurements,
-            "original_image": get_signed_image_url(
-                original_path
-            ),
-            "processed_image": get_signed_image_url(
-                processed_path
-            )
+            "original_image": get_signed_image_url(original_path),
+            "processed_image": get_signed_image_url(processed_path)
         }), 201
 
     except Exception:
@@ -653,6 +719,18 @@ def file_too_large(error):
     }), 413
 
 
+@app.errorhandler(500)
+def internal_server_error(error):
+
+    app.logger.exception(
+        "Internal server error."
+    )
+
+    return jsonify({
+        "error": "Something went wrong on the server."
+    }), 500
+
+
 # --------------------------------------------------
 # START APPLICATION
 # --------------------------------------------------
@@ -660,5 +738,5 @@ def file_too_large(error):
 if __name__ == "__main__":
 
     app.run(
-        debug=True
+        debug=False
     )
