@@ -4,3 +4,4 @@ opencv-contrib-python-headless
 gunicorn
 supabase
 python-dotenv
+qrcode[pil]
