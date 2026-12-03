@@ -1,52 +1,63 @@
 
-from flask import Flask, render_template, request, jsonify
+import os
+import json
+import uuid
+import logging
+
 from pathlib import Path
 from datetime import datetime, timezone
-import sqlite3
-import uuid
 
 import cv2
 import numpy as np
 
-app = Flask(__name__)
+from flask import Flask, render_template, request, jsonify
+from dotenv import load_dotenv
+from supabase import create_client
+
+
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
-UPLOAD_FOLDER = BASE_DIR / "static" / "uploads"
-DATABASE = BASE_DIR / "cozy_together.db"
 
-UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+load_dotenv(BASE_DIR / ".env")
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise RuntimeError(
+        "SUPABASE_URL and SUPABASE_KEY must be configured."
+    )
+
+BUCKET_NAME = "gifts"
+SIGNED_URL_EXPIRY = 60 * 60 * 24  # 24 hours
+
+supabase = create_client(
+    SUPABASE_URL,
+    SUPABASE_KEY
+)
+
+app = Flask(__name__)
 
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
+logging.basicConfig(level=logging.INFO)
+
 MARKER_SIZE_CM = 5.0
+
 ARUCO_DICTIONARY = cv2.aruco.getPredefinedDictionary(
     cv2.aruco.DICT_4X4_50
 )
 
 
-def get_db():
-    connection = sqlite3.connect(DATABASE)
-    connection.row_factory = sqlite3.Row
-    return connection
-
-
-def initialize_database():
-    with get_db() as connection:
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS gifts (
-                gift_id TEXT PRIMARY KEY,
-                receiver_name TEXT NOT NULL,
-                clothing_type TEXT NOT NULL,
-                image_filename TEXT NOT NULL,
-                processed_filename TEXT NOT NULL,
-                measurements TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            )
-        """)
-        connection.commit()
-
+# --------------------------------------------------
+# CALIBRATION MARKER DETECTION
+# --------------------------------------------------
 
 def detect_calibration_marker(image):
+
     detector_parameters = cv2.aruco.DetectorParameters()
 
     detector = cv2.aruco.ArucoDetector(
@@ -62,7 +73,6 @@ def detect_calibration_marker(image):
             "Place the printed 5 cm marker beside your garment."
         )
 
-    # Use the first detected marker.
     points = corners[0][0]
 
     side_lengths = [
@@ -82,10 +92,14 @@ def detect_calibration_marker(image):
     return pixels_per_cm, points
 
 
+# --------------------------------------------------
+# GARMENT SEGMENTATION
+# --------------------------------------------------
+
 def segment_garment(image, marker_points):
+
     height, width = image.shape[:2]
 
-    # GrabCut requires a rectangle containing the garment.
     margin_x = int(width * 0.025)
     margin_y = int(height * 0.025)
 
@@ -117,9 +131,13 @@ def segment_garment(image, marker_points):
         0
     ).astype(np.uint8)
 
-    # Remove the calibration marker from the garment mask.
     marker_polygon = marker_points.astype(np.int32)
-    cv2.fillConvexPoly(foreground, marker_polygon, 0)
+
+    cv2.fillConvexPoly(
+        foreground,
+        marker_polygon,
+        0
+    )
 
     kernel = np.ones((7, 7), np.uint8)
 
@@ -149,7 +167,10 @@ def segment_garment(image, marker_points):
             "Use a plain contrasting background and try again."
         )
 
-    garment_contour = max(contours, key=cv2.contourArea)
+    garment_contour = max(
+        contours,
+        key=cv2.contourArea
+    )
 
     if cv2.contourArea(garment_contour) < width * height * 0.03:
         raise ValueError("Detected garment area is too small.")
@@ -167,20 +188,29 @@ def segment_garment(image, marker_points):
     return garment_mask, garment_contour
 
 
+# --------------------------------------------------
+# MEASUREMENT HELPERS
+# --------------------------------------------------
+
 def central_width_at(mask, y):
+
     height, width = mask.shape
+
     y = max(0, min(height - 1, int(y)))
 
     row = mask[y] > 0
     center = width // 2
 
     if not row[center]:
+
         nearby = np.where(row)[0]
 
         if len(nearby) == 0:
             return None
 
-        center = int(nearby[np.argmin(np.abs(nearby - center))])
+        center = int(
+            nearby[np.argmin(np.abs(nearby - center))]
+        )
 
     left = center
     right = center
@@ -195,27 +225,42 @@ def central_width_at(mask, y):
 
 
 def vertical_width_at(mask, x):
+
     height, width = mask.shape
+
     x = max(0, min(width - 1, int(x)))
 
     column = mask[:, x] > 0
+
     positions = np.where(column)[0]
 
     if len(positions) == 0:
         return None
 
-    return int(positions[-1] - positions[0] + 1)
+    return int(
+        positions[-1] - positions[0] + 1
+    )
 
+
+# --------------------------------------------------
+# GARMENT MEASUREMENTS
+# --------------------------------------------------
 
 def measure_garment(mask, contour, pixels_per_cm):
+
     x, y, width, height = cv2.boundingRect(contour)
 
     cropped = mask[y:y + height, x:x + width]
 
-    # The garment should be laid flat, upright, and approximately centered.
-    # These measurements are silhouette-based estimates.
-    shoulder_pixels = central_width_at(cropped, height * 0.20)
-    chest_pixels = central_width_at(cropped, height * 0.42)
+    shoulder_pixels = central_width_at(
+        cropped,
+        height * 0.20
+    )
+
+    chest_pixels = central_width_at(
+        cropped,
+        height * 0.42
+    )
 
     if shoulder_pixels is None:
         shoulder_pixels = width * 0.55
@@ -223,24 +268,29 @@ def measure_garment(mask, contour, pixels_per_cm):
     if chest_pixels is None:
         chest_pixels = width * 0.45
 
-    # Estimate body length from neckline area to bottom hem.
     body_pixels = height * 0.82
-
-    # Estimate sleeve length from the shoulder region toward the cuff.
-    # This is an approximation from the complete garment silhouette.
     sleeve_pixels = width * 0.30
 
-    # Sample a vertical cross-section in the outer sleeve region.
-    left_sleeve = vertical_width_at(cropped, width * 0.12)
-    right_sleeve = vertical_width_at(cropped, width * 0.88)
+    left_sleeve = vertical_width_at(
+        cropped,
+        width * 0.12
+    )
+
+    right_sleeve = vertical_width_at(
+        cropped,
+        width * 0.88
+    )
 
     available_sleeves = [
-        value for value in (left_sleeve, right_sleeve)
+        value
+        for value in (left_sleeve, right_sleeve)
         if value is not None and value > 0
     ]
 
     if available_sleeves:
-        sleeve_width_pixels = float(np.mean(available_sleeves))
+        sleeve_width_pixels = float(
+            np.mean(available_sleeves)
+        )
     else:
         sleeve_width_pixels = width * 0.10
 
@@ -257,14 +307,21 @@ def measure_garment(mask, contour, pixels_per_cm):
         "overall_height_cm": cm(height),
         "measurement_note": (
             "Approximate silhouette-based estimates. "
-            "Shoulder, chest, body, and sleeve landmarks are not "
-            "individually recognized yet."
+            "Shoulder, chest, body, and sleeve landmarks "
+            "are not individually recognized yet."
         )
     }
 
 
+# --------------------------------------------------
+# IMAGE PROCESSING
+# --------------------------------------------------
+
 def process_garment(image):
-    pixels_per_cm, marker_points = detect_calibration_marker(image)
+
+    pixels_per_cm, marker_points = detect_calibration_marker(
+        image
+    )
 
     garment_mask, contour = segment_garment(
         image,
@@ -279,9 +336,15 @@ def process_garment(image):
 
     x, y, width, height = cv2.boundingRect(contour)
 
-    # Crop the garment and preserve transparency.
-    cropped_image = image[y:y + height, x:x + width]
-    cropped_mask = garment_mask[y:y + height, x:x + width]
+    cropped_image = image[
+        y:y + height,
+        x:x + width
+    ]
+
+    cropped_mask = garment_mask[
+        y:y + height,
+        x:x + width
+    ]
 
     transparent = cv2.cvtColor(
         cropped_image,
@@ -290,176 +353,312 @@ def process_garment(image):
 
     transparent[:, :, 3] = cropped_mask
 
-    success, encoded = cv2.imencode(".png", transparent)
+    success, encoded = cv2.imencode(
+        ".png",
+        transparent
+    )
 
     if not success:
-        raise ValueError("Could not create the processed garment image.")
+        raise ValueError(
+            "Could not create the processed garment image."
+        )
 
     return encoded.tobytes(), measurements
 
 
+# --------------------------------------------------
+# SUPABASE STORAGE HELPERS
+# --------------------------------------------------
+
+def upload_image(path, image_bytes, content_type):
+
+    result = supabase.storage.from_(BUCKET_NAME).upload(
+        path=path,
+        file=image_bytes,
+        file_options={
+            "content-type": content_type,
+            "upsert": "false"
+        }
+    )
+
+    return result
+
+
+def delete_uploaded_files(paths):
+
+    try:
+        supabase.storage.from_(BUCKET_NAME).remove(paths)
+    except Exception:
+        app.logger.exception(
+            "Could not clean up uploaded files."
+        )
+
+
+def get_signed_image_url(path):
+
+    result = supabase.storage.from_(BUCKET_NAME).create_signed_url(
+        path,
+        SIGNED_URL_EXPIRY
+    )
+
+    signed_url = (
+        result.get("signedURL")
+        or result.get("signedUrl")
+    )
+
+    if not signed_url:
+        raise RuntimeError(
+            "Could not generate a secure image URL."
+        )
+
+    if signed_url.startswith("/"):
+        return f"{SUPABASE_URL}/storage/v1{signed_url}"
+
+    return signed_url
+
+
+# --------------------------------------------------
+# HOME PAGE
+# --------------------------------------------------
+
 @app.route("/")
 def home():
+
     return render_template("index.html")
 
 
+# --------------------------------------------------
+# CREATE GIFT
+# --------------------------------------------------
+
 @app.route("/api/gifts", methods=["POST"])
 def create_gift():
-    receiver_name = request.form.get("receiver_name", "").strip()
-    clothing_type = request.form.get("clothing_type", "").strip().lower()
+
+    receiver_name = request.form.get(
+        "receiver_name",
+        ""
+    ).strip()
+
+    clothing_type = request.form.get(
+        "clothing_type",
+        ""
+    ).strip().lower()
+
     image_file = request.files.get("image")
 
     if not receiver_name:
-        return jsonify({"error": "Enter the receiver's name."}), 400
+        return jsonify({
+            "error": "Enter the receiver's name."
+        }), 400
+
+    if len(receiver_name) > 100:
+        return jsonify({
+            "error": "Receiver name is too long."
+        }), 400
 
     if clothing_type not in ("hoodie", "sweater"):
-        return jsonify({"error": "Choose a hoodie or sweater."}), 400
+        return jsonify({
+            "error": "Choose a hoodie or sweater."
+        }), 400
 
     if not image_file:
-        return jsonify({"error": "Capture a garment image first."}), 400
+        return jsonify({
+            "error": "Capture a garment image first."
+        }), 400
 
     raw_image = image_file.read()
 
     if len(raw_image) < 4 or len(raw_image) > 10 * 1024 * 1024:
-        return jsonify({"error": "Invalid image size."}), 400
+        return jsonify({
+            "error": "Invalid image size."
+        }), 400
 
-    image_array = np.frombuffer(raw_image, dtype=np.uint8)
-    image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+    image_array = np.frombuffer(
+        raw_image,
+        dtype=np.uint8
+    )
+
+    image = cv2.imdecode(
+        image_array,
+        cv2.IMREAD_COLOR
+    )
 
     if image is None:
-        return jsonify({"error": "Could not read the uploaded image."}), 400
+        return jsonify({
+            "error": "Could not read the uploaded image."
+        }), 400
 
     try:
-        processed_bytes, measurements = process_garment(image)
+
+        processed_bytes, measurements = process_garment(
+            image
+        )
+
     except ValueError as error:
-        return jsonify({"error": str(error)}), 400
+
+        return jsonify({
+            "error": str(error)
+        }), 400
+
     except cv2.error:
-        app.logger.exception("OpenCV processing failed")
+
+        app.logger.exception(
+            "OpenCV processing failed."
+        )
+
         return jsonify({
             "error": "Image processing failed. Try a clearer photo."
         }), 400
 
     gift_id = uuid.uuid4().hex[:12]
-    original_filename = f"{gift_id}_original.jpg"
-    processed_filename = f"{gift_id}_garment.png"
 
-    original_path = UPLOAD_FOLDER / original_filename
-    processed_path = UPLOAD_FOLDER / processed_filename
+    original_path = f"{gift_id}/original.jpg"
+    processed_path = f"{gift_id}/garment.png"
 
-    success, original_encoded = cv2.imencode(".jpg", image)
+    success, original_encoded = cv2.imencode(
+        ".jpg",
+        image
+    )
 
     if not success:
-        return jsonify({"error": "Could not save the original image."}), 500
+        return jsonify({
+            "error": "Could not prepare the original image."
+        }), 500
+
+    uploaded_paths = []
 
     try:
-        original_path.write_bytes(original_encoded.tobytes())
-        processed_path.write_bytes(processed_bytes)
 
-        with get_db() as connection:
-            connection.execute("""
-                INSERT INTO gifts (
-                    gift_id,
-                    receiver_name,
-                    clothing_type,
-                    image_filename,
-                    processed_filename,
-                    measurements,
-                    created_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, (
-                gift_id,
-                receiver_name,
-                clothing_type,
-                original_filename,
-                processed_filename,
-                __import__("json").dumps(measurements),
-                datetime.now(timezone.utc).isoformat()
-            ))
-            connection.commit()
+        # Upload original photograph.
+        upload_image(
+            original_path,
+            original_encoded.tobytes(),
+            "image/jpeg"
+        )
+
+        uploaded_paths.append(original_path)
+
+        # Upload transparent garment image.
+        upload_image(
+            processed_path,
+            processed_bytes,
+            "image/png"
+        )
+
+        uploaded_paths.append(processed_path)
+
+        # Save gift information in Supabase.
+        gift_data = {
+            "gift_id": gift_id,
+            "receiver_name": receiver_name,
+            "clothing_type": clothing_type,
+            "image_filename": original_path,
+            "processed_filename": processed_path,
+            "measurements": measurements,
+            "created_at": datetime.now(
+                timezone.utc
+            ).isoformat()
+        }
+
+        supabase.table("gifts").insert(
+            gift_data
+        ).execute()
+
+        return jsonify({
+            "success": True,
+            "gift_id": gift_id,
+            "receiver_name": receiver_name,
+            "clothing_type": clothing_type,
+            "measurements": measurements,
+            "original_image": get_signed_image_url(
+                original_path
+            ),
+            "processed_image": get_signed_image_url(
+                processed_path
+            )
+        }), 201
 
     except Exception:
-        original_path.unlink(missing_ok=True)
-        processed_path.unlink(missing_ok=True)
-        app.logger.exception("Could not save gift")
-        return jsonify({"error": "Could not save the gift."}), 500
 
-    return jsonify({
-        "success": True,
-        "gift_id": gift_id,
-        "receiver_name": receiver_name,
-        "clothing_type": clothing_type,
-        "measurements": measurements,
-        "original_image": f"/static/uploads/{original_filename}",
-        "processed_image": f"/static/uploads/{processed_filename}"
-    }), 201
+        delete_uploaded_files(uploaded_paths)
 
+        app.logger.exception(
+            "Could not save gift to Supabase."
+        )
+
+        return jsonify({
+            "error": "Could not save the gift. Please try again."
+        }), 500
+
+
+# --------------------------------------------------
+# RETRIEVE GIFT
+# --------------------------------------------------
 
 @app.route("/api/gifts/<gift_id>")
 def get_gift(gift_id):
-    with get_db() as connection:
-        gift = connection.execute(
-            "SELECT * FROM gifts WHERE gift_id = ?",
-            (gift_id,)
-        ).fetchone()
 
-    if gift is None:
-        return jsonify({"error": "Gift not found."}), 404
+    try:
 
-    import json
+        response = (
+            supabase.table("gifts")
+            .select("*")
+            .eq("gift_id", gift_id)
+            .limit(1)
+            .execute()
+        )
 
-    return jsonify({
-        "gift_id": gift["gift_id"],
-        "receiver_name": gift["receiver_name"],
-        "clothing_type": gift["clothing_type"],
-        "original_image": f"/static/uploads/{gift['image_filename']}",
-        "processed_image": f"/static/uploads/{gift['processed_filename']}",
-        "measurements": json.loads(gift["measurements"]),
-        "created_at": gift["created_at"]
-    })
+        if not response.data:
 
+            return jsonify({
+                "error": "Gift not found."
+            }), 404
+
+        gift = response.data[0]
+
+        return jsonify({
+            "gift_id": gift["gift_id"],
+            "receiver_name": gift["receiver_name"],
+            "clothing_type": gift["clothing_type"],
+            "original_image": get_signed_image_url(
+                gift["image_filename"]
+            ),
+            "processed_image": get_signed_image_url(
+                gift["processed_filename"]
+            ),
+            "measurements": gift["measurements"],
+            "created_at": gift["created_at"]
+        })
+
+    except Exception:
+
+        app.logger.exception(
+            "Could not retrieve gift."
+        )
+
+        return jsonify({
+            "error": "Could not retrieve this gift."
+        }), 500
+
+
+# --------------------------------------------------
+# ERROR HANDLERS
+# --------------------------------------------------
 
 @app.errorhandler(413)
 def file_too_large(error):
-    return jsonify({"error": "Image is too large."}), 413
+
+    return jsonify({
+        "error": "Image is too large."
+    }), 413
 
 
-
-def initialize_database():
-    with get_db() as connection:
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS gifts (
-                gift_id TEXT PRIMARY KEY,
-                receiver_name TEXT NOT NULL,
-                clothing_type TEXT NOT NULL,
-                image_filename TEXT NOT NULL,
-                processed_filename TEXT NOT NULL DEFAULT '',
-                measurements TEXT NOT NULL DEFAULT '{}',
-                created_at TEXT NOT NULL
-            )
-        """)
-
-        existing_columns = {
-            row["name"]
-            for row in connection.execute(
-                "PRAGMA table_info(gifts)"
-            ).fetchall()
-        }
-
-        if "processed_filename" not in existing_columns:
-            connection.execute("""
-                ALTER TABLE gifts
-                ADD COLUMN processed_filename TEXT NOT NULL DEFAULT ''
-            """)
-
-        if "measurements" not in existing_columns:
-            connection.execute("""
-                ALTER TABLE gifts
-                ADD COLUMN measurements TEXT NOT NULL DEFAULT '{}'
-            """)
-
-        connection.commit()
-
+# --------------------------------------------------
+# START APPLICATION
+# --------------------------------------------------
 
 if __name__ == "__main__":
-    app.run(debug=True)
+
+    app.run(
+        debug=True
+    )
